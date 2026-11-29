@@ -4,20 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Le Bazar à jeux</title>
+<meta name="description" content="22 jeux gratuits en ligne, des centaines de niveaux. Arcade, action, réflexion, plateau et mots.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header>
-  <a class="logo" href="#">Le Bazar</a>
-  <span><button id="snd" aria-pressed="true">Son : oui</button><button id="mus" aria-pressed="false">Musique : non</button></span>
+<header class="top">
+  <a class="logo" href="#">Le Bazar<span>à jeux</span></a>
+  <label class="search"><input id="q" type="search" placeholder="Rechercher un jeu…" aria-label="Rechercher un jeu" autocomplete="off"></label>
+  <span class="ctl"><button id="snd" aria-pressed="true">Son : oui</button><button id="mus" aria-pressed="false">Musique : non</button></span>
 </header>
+<nav id="cats" class="cats" aria-label="Catégories"></nav>
 <main>
   <section id="home">
-    <h1>Le Bazar<br>à jeux</h1>
-    <p class="lead">Treize jeux refaits à la main. Tes records restent sur cet appareil.</p>
-    <div class="cards" id="cards"></div>
+    <div id="hero"></div>
+    <div id="sections"></div>
   </section>
   <section id="view" hidden>
     <div class="bar">
@@ -32,6 +34,7 @@
       <div id="stage"></div>
       <div id="ld" hidden></div>
     </div>
+    <div id="similar"></div>
   </section>
 </main>
 <canvas id="fx"></canvas>
