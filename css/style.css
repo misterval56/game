@@ -157,3 +157,5 @@ canvas#cv{display:block;width:100%;height:auto;margin:auto;border-radius:14px;to
 .wg div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .wg span{aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--line);border-radius:10px;font:400 26px Bungee,sans-serif}
 .wg .g{background:#3ddc97;color:#0b0719;border-color:#3ddc97}.wg .y{background:#ffc857;color:#0b0719;border-color:#ffc857}.wg .x{background:#3a3560;border-color:#3a3560}
+
+[hidden]{display:none!important}
