@@ -39,63 +39,109 @@ function lvlMenu(el,api,cfg,start){
 function backBtn(el,fn){el.querySelector('.row').insertAdjacentHTML('beforeend','<button class="back" id="mn" style="margin-left:10px">☰ Niveaux</button>');el.querySelector('#mn').onclick=fn}
 
 /* Registre : un fichier par jeu (js/games/<id>.js), chargé à la demande.
-   Chaque niveau : [nom, objectif affiché, paramètres passés au jeu (api.p), score cible]. */
+   Chaque niveau = [objectif affiché, paramètres passés au jeu (api.p), score cible (api.t)], généré par LVL(). */
 const IMPL={};
 const Bazar={reg:(id,fn)=>IMPL[id]=fn};
-const L=a=>a.map(([n,g,p,t])=>({n,g,p,t}));
+const TIERS=['Débutant','Facile','Normal','Difficile','Expert','Maître','Légende','Impossible'];
+const lerp=(a,b,k)=>a+(b-a)*k,rd=Math.round;
+function LVL(n,f,names){return Array.from({length:n},(_,i)=>{const k=n>1?i/(n-1):0,[g,p,t]=f(i,k);return{n:names?names[i]:TIERS[rd(k*7)],g,p,t}})}
+const CATS=[
+ {id:'arcade',n:'Arcade',e:'🕹️',c:'#ff5d73'},{id:'action',n:'Action & vitesse',e:'⚡',c:'#ff9f43'},
+ {id:'reflexion',n:'Réflexion',e:'🧩',c:'#9b7bff'},{id:'plateau',n:'Jeux de plateau',e:'♟️',c:'#4de1ff'},{id:'mots',n:'Mots',e:'🔤',c:'#3ddc97'}];
+const MN=[4,5,6,8,10,12,14,15],MC=[4,5,4,4,5,6,7,6],T48=[64,128,256,512,1024,2048,4096];
+const CUBE=['Néon','Lave','Espace','Glace','Cyber','Enfer','Jungle','Abysses'];
+const DM=[[6,6,4],[7,7,7],[8,8,10],[9,9,12],[10,10,18],[11,11,24],[12,12,32],[14,12,40]];
 const GAMES=[
- {id:'morpion',t:'Morpion',e:'⭕',c:'#ff5d73',d:'Aligne trois symboles avant l’IA.',best:()=>S.get('ttt-sc',{w:0}).w+' victoires',
-  lv:L([['Facile','Bats une IA distraite',{e:.7}],['Moyen','L’IA se trompe parfois',{e:.25}],['Imbattable','Tiens au moins le match nul',{e:0,dw:1}]])},
- {id:'memory',t:'Memory',e:'🧠',c:'#ffc857',d:'Retrouve toutes les paires le plus vite possible.',best:()=>{const v=S.get('mem-best',null);return v?'Record '+Math.floor(v/60)+':'+String(v%60).padStart(2,'0'):'Pas encore de record'},
-  lv:L([['Petit','6 paires',{n:6,c:4}],['Classique','8 paires',{n:8,c:4}],['Géant','12 paires',{n:12,c:6}]])},
- {id:'snake',t:'Snake',e:'🐍',c:'#4de1ff',d:'Mange, grandis, accélère.',best:()=>'Record '+S.get('snake-best',0),
-  lv:L([['Prairie','Mange 8 pommes · les murs se traversent',{sp:140,obs:0,wrap:1},8],['Rochers','Mange 12 pommes · attention aux rochers',{sp:120,obs:8,wrap:0},12],['Turbo','Mange 15 pommes · très rapide',{sp:95,obs:14,wrap:0},15]])},
- {id:'2048',t:'2048',e:'🔢',c:'#9b7bff',d:'Fusionne les tuiles pour atteindre la cible.',best:()=>'Record '+S.get('2048-best',0),
-  lv:L([['Échauffement','Atteins la tuile 256',{t:256}],['Défi','Atteins la tuile 1024',{t:1024}],['Légende','Atteins la tuile 2048',{t:2048}]])},
- {id:'course',t:'Course',e:'🏎️',c:'#ff9f43',d:'Slalome entre les voitures.',best:()=>'Record '+S.get('car-best',0),
-  lv:L([['Ville','Atteins 20 points',{s0:4,sm:8,d:.04},20],['Autoroute','Atteins 40 points',{s0:5,sm:10,d:.055},40],['Nuit','Atteins 60 points · trafic dense',{s0:6,sm:12,d:.075},60]])},
- {id:'pacman',t:'Pac-Man',e:'🟡',c:'#ffd23f',d:'Mange tous les points, fuis les fantômes.',best:()=>'Record '+S.get('pac-best',0),
-  lv:L([['Un fantôme','Nettoie le labyrinthe',{gh:1,ms:140}],['Deux fantômes','Nettoie le labyrinthe',{gh:2,ms:125}],['Trois fantômes','Nettoie le labyrinthe',{gh:3,ms:110}]])},
- {id:'casse',t:'Casse-briques',e:'🧱',c:'#3ddc97',d:'Démolis le mur de briques.',best:()=>'Record '+S.get('brk-best',0),
-  lv:L([['Mur bas','3 rangées',{rows:3,sp:5}],['Mur moyen','5 rangées',{rows:5,sp:6}],['Forteresse','7 rangées · balle rapide',{rows:7,sp:7.2}]])},
- {id:'flappy',t:'Flappy',e:'🐤',c:'#ff7ab8',d:'Un seul bouton, des tuyaux partout.',best:()=>'Record '+S.get('flap-best',0),
-  lv:L([['Large','Passe 10 tuyaux',{gap:165,v:2.4},10],['Normal','Passe 20 tuyaux',{gap:145,v:2.8},20],['Étroit','Passe 30 tuyaux',{gap:125,v:3.2},30]])},
- {id:'cube',t:'Cube Dash',e:'🟨',c:'#38bdf8',d:'Saute par-dessus les pics jusqu’à l’arrivée.',best:()=>'Niveaux '+S.get('dash-p',[0,0,0]).filter(v=>v>=100).length+'/3',
-  lv:L([['Néon','Arrive à 100 %',{}],['Lave','Arrive à 100 %',{}],['Espace','Arrive à 100 %',{}]])},
- {id:'puissance4',t:'Puissance 4',e:'🔴',c:'#f43f5e',d:'Aligne quatre jetons avant l’ordi.',best:()=>S.get('p4-sc',{w:0}).w+' victoires',
-  lv:L([['Débutant','L’ordi joue au hasard',{d:0}],['Malin','L’ordi anticipe 2 coups',{d:2}],['Expert','L’ordi anticipe 5 coups',{d:5}]])},
- {id:'taupe',t:'Taupe',e:'🐹',c:'#d4a373',d:'Tape les taupes en 30 secondes.',best:()=>'Record '+S.get('mole-best',0),
-  lv:L([['Lente','12 taupes en 30 s',{ms:900,min:520},12],['Vive','20 taupes en 30 s',{ms:750,min:420},20],['Éclair','28 taupes en 30 s',{ms:600,min:340},28]])},
- {id:'simon',t:'Simon',e:'🎵',c:'#c084fc',d:'Répète la mélodie qui s’allonge.',best:()=>'Record niveau '+S.get('simon-best',0),
-  lv:L([['Tempo lent','Atteins la séquence 5',{st:560},5],['Tempo moyen','Atteins la séquence 8',{st:440},8],['Tempo rapide','Atteins la séquence 12',{st:340},12]])},
- {id:'pong',t:'Pong',e:'🏓',c:'#e2e8f0',d:'Premier à 7 points contre l’IA.',best:()=>S.get('pong-best',0)+' victoires',
-  lv:L([['Recrue','IA lente',{ai:2.6}],['Pro','IA rapide',{ai:3.6}],['Champion','IA très rapide',{ai:4.6}]])}
+ {id:'snake',cat:'arcade',t:'Snake',e:'🐍',c:'#4de1ff',d:'Mange, grandis, accélère.',best:()=>'Record '+S.get('snake-best',0),
+  lv:LVL(8,(i,k)=>{const t=[8,10,12,15,18,22,26,30][i];return['Mange '+t+' pommes',{sp:rd(lerp(150,72,k)),obs:rd(lerp(0,26,k)),wrap:+(i==0)},t]})},
+ {id:'pacman',cat:'arcade',t:'Pac-Man',e:'🟡',c:'#ffd23f',d:'Mange tous les points, fuis les fantômes.',best:()=>'Record '+S.get('pac-best',0),
+  lv:LVL(8,(i,k)=>{const gh=[1,1,2,2,3,3,4,5][i];return[gh+' fantôme'+(gh>1?'s':'')+' · nettoie le labyrinthe',{gh,ms:rd(lerp(155,92,k))}]})},
+ {id:'casse',cat:'arcade',t:'Casse-briques',e:'🧱',c:'#3ddc97',d:'Démolis le mur de briques.',best:()=>'Record '+S.get('brk-best',0),
+  lv:LVL(8,(i,k)=>{const rows=i+2,hp=[0,0,2,3,4,6,8,9][i];return[rows+' rangées'+(hp?' · briques blindées':''),{rows,sp:lerp(5,8.5,k),hp}]})},
+ {id:'flappy',cat:'arcade',t:'Flappy',e:'🐤',c:'#ff7ab8',d:'Un seul bouton, des tuyaux partout.',best:()=>'Record '+S.get('flap-best',0),
+  lv:LVL(8,(i,k)=>{const t=[8,12,18,25,32,40,50,65][i];return['Passe '+t+' tuyaux',{gap:rd(lerp(178,112,k)),v:lerp(2.2,3.5,k)},t]})},
+ {id:'pong',cat:'arcade',t:'Pong',e:'🏓',c:'#e2e8f0',d:'Premier à 7 points contre l’IA.',best:()=>S.get('pong-best',0)+' victoires',
+  lv:LVL(8,(i,k)=>['Bats une IA '+['lente','tranquille','moyenne','rapide','très rapide','redoutable','féroce','presque parfaite'][i],{ai:lerp(2.1,5.2,k)}])},
+ {id:'invaders',cat:'arcade',new:1,t:'Invaders',e:'👾',c:'#a3e635',d:'Détruis la flotte d’envahisseurs.',best:()=>'Record '+S.get('inv-best',0),
+  lv:LVL(8,(i,k)=>{const rows=[2,3,3,4,4,5,5,5][i],cols=[5,6,6,7,7,8,8,9][i];return[rows*cols+' envahisseurs',{rows,cols,sp:lerp(.5,1.5,k),fr:lerp(.004,.018,k)}]})},
+ {id:'tetris',cat:'arcade',new:1,t:'Tetris',e:'🟦',c:'#6d85ff',d:'Empile les blocs, complète les lignes.',best:()=>'Record '+S.get('tet-best',0),
+  lv:LVL(8,(i,k)=>{const t=[5,8,10,12,15,20,25,30][i],junk=[0,0,0,2,3,4,5,6][i];return['Fais '+t+' lignes'+(junk?' · départ encombré':''),{sp:rd(lerp(900,110,k)),junk},t]})},
+ {id:'course',cat:'action',t:'Course',e:'🏎️',c:'#ff9f43',d:'Longues courses, pièces, trafic et 3 vies.',best:()=>'Record '+S.get('car-best',0),
+  lv:LVL(8,(i,k)=>{const t=[150,250,400,550,750,950,1200,1500][i];return['Roule jusqu’à '+t+' points',{s0:rd(lerp(4,9,k)),sm:rd(lerp(8,18,k)),d:lerp(.04,.1,k),w:i<2?0:lerp(.3,1.3,k),co:i?lerp(.3,.6,k):0,cn:lerp(.012,.06,k)},t]})},
+ {id:'cube',cat:'action',t:'Cube Dash',e:'🟨',c:'#38bdf8',d:'Piques, trous, plafond, tremplins : style Geometry Dash.',best:()=>'Niveaux '+S.get('dash-p',[]).filter(v=>v>=100).length+'/8',
+  lv:LVL(8,i=>['Arrive à 100 % · '+['piques et blocs','trous et tremplins','plafond piégé','plus vite, plus serré','enchaînements durs','presque impossible','vitesse folle','le boss final'][i],{}],CUBE)},
+ {id:'saut',cat:'action',new:1,t:'Saut',e:'🦘',c:'#facc15',d:'Rebondis de plateforme en plateforme, toujours plus haut.',best:()=>'Record '+S.get('saut-best',0),
+  lv:LVL(8,(i,k)=>{const t=[100,200,300,450,600,800,1000,1300][i];return['Monte à '+t+' m',{gap:rd(lerp(55,105,k)),mv:lerp(0,.4,k),br:lerp(0,.3,k)},t]})},
+ {id:'taupe',cat:'action',t:'Taupe',e:'🐹',c:'#d4a373',d:'Tape les taupes en 30 s. Attention aux bombes !',best:()=>'Record '+S.get('mole-best',0),
+  lv:LVL(8,(i,k)=>{const t=[8,11,14,17,20,23,26,29][i];return[t+' taupes en 30 s',{ms:rd(lerp(980,520,k)),min:rd(lerp(580,310,k)),b:[0,.05,.1,.15,.2,.25,.3,.35][i]},t]})},
+ {id:'cible',cat:'action',new:1,t:'Cible',e:'🎯',c:'#fb7185',d:'Entraîne ta visée : clique les cibles à toute vitesse.',best:()=>'Record '+S.get('cible-best',0),
+  lv:LVL(8,(i,k)=>{const t=[10,15,20,25,30,35,40,45][i];return[t+' cibles en 25 s',{r:rd(lerp(34,16,k)),life:rd(lerp(1500,650,k))},t]})},
+ {id:'2048',cat:'reflexion',t:'2048',e:'🔢',c:'#9b7bff',d:'Fusionne les tuiles pour atteindre la cible.',best:()=>'Record '+S.get('2048-best',0),
+  lv:LVL(7,i=>['Atteins la tuile '+T48[i],{t:T48[i]}])},
+ {id:'memory',cat:'reflexion',t:'Memory',e:'🧠',c:'#ffc857',d:'Retrouve toutes les paires le plus vite possible.',best:()=>{const v=S.get('mem-best',null);return v?'Record '+Math.floor(v/60)+':'+String(v%60).padStart(2,'0'):'Pas encore de record'},
+  lv:LVL(8,i=>[MN[i]+' paires',{n:MN[i],c:MC[i]}])},
+ {id:'simon',cat:'reflexion',t:'Simon',e:'🎵',c:'#c084fc',d:'Répète la mélodie qui s’allonge.',best:()=>'Record niveau '+S.get('simon-best',0),
+  lv:LVL(8,(i,k)=>{const t=[4,6,8,10,12,15,18,22][i];return['Atteins la séquence '+t,{st:rd(lerp(620,270,k))},t]})},
+ {id:'taquin',cat:'reflexion',new:1,t:'Taquin',e:'🔀',c:'#2dd4bf',d:'Remets les tuiles dans l’ordre en les faisant glisser.',best:()=>'Coups : voir les niveaux',
+  lv:LVL(7,i=>{const n=[3,3,3,4,4,4,5][i];return[n+'×'+n+' · '+['facile','mélangé','très mélangé','grand','grand et mélangé','expert','géant'][i],{n,sh:[15,50,150,40,120,300,200][i]}]})},
+ {id:'ampoules',cat:'reflexion',new:1,t:'Ampoules',e:'💡',c:'#fde047',d:'Éteins toutes les ampoules : chaque clic change les voisines.',best:()=>'Casse-tête',
+  lv:LVL(8,i=>{const n=[3,3,4,4,5,5,5,6][i];return['Grille '+n+'×'+n,{n,sh:[3,6,5,9,7,12,18,20][i]}]})},
+ {id:'demineur',cat:'reflexion',new:1,t:'Démineur',e:'💣',c:'#94a3b8',d:'Dévoile toutes les cases sans toucher une mine.',best:()=>'Casse-tête',
+  lv:LVL(8,i=>[DM[i][0]+'×'+DM[i][1]+' · '+DM[i][2]+' mines',{w:DM[i][0],h:DM[i][1],m:DM[i][2]}])},
+ {id:'morpion',cat:'plateau',t:'Morpion',e:'⭕',c:'#ff5d73',d:'Aligne trois symboles avant l’IA.',best:()=>S.get('ttt-sc',{w:0}).w+' victoires',
+  lv:LVL(6,i=>[i<5?'Bats l’IA':'Tiens au moins le match nul',{e:[.9,.65,.45,.25,.1,0][i],dw:+(i==5)}])},
+ {id:'puissance4',cat:'plateau',t:'Puissance 4',e:'🔴',c:'#f43f5e',d:'Aligne quatre jetons avant l’ordi.',best:()=>S.get('p4-sc',{w:0}).w+' victoires',
+  lv:LVL(7,i=>['L’ordi '+(i?'anticipe '+i+' coup'+(i>1?'s':''):'joue au hasard'),{d:i}])},
+ {id:'pendu',cat:'mots',new:1,t:'Pendu',e:'🪢',c:'#34d399',d:'Devine les mots lettre par lettre avant la pendaison.',best:()=>'Record '+S.get('pendu-best',0),
+  lv:LVL(8,i=>{const r=[1,2,2,3,3,3,4,5][i],e=[9,8,8,7,7,6,6,5][i];return[r+' mot'+(r>1?'s':'')+' · '+e+' erreurs permises',{rounds:r,errs:e}]})},
+ {id:'mots',cat:'mots',new:1,t:'Mots',e:'🔠',c:'#22d3ee',d:'Trouve le mot secret de 5 lettres, comme à Wordle.',best:()=>'Record '+S.get('mots-best',0),
+  lv:LVL(8,i=>{const tr=[8,7,6,6,5,5,4,4][i];return['Mot de 5 lettres en '+tr+' essais',{tries:tr,hard:+(i>=4)}]})}
 ];
+const catOf=g=>CATS.find(x=>x.id==g.cat);
 const TIPS=['Astuce : le bouton ⛶ passe le jeu en plein écran.','Tes records sont gardés sur cet appareil.','Réussis un niveau pour débloquer le suivant.','Sur mobile, glisse le doigt pour jouer.'];
 const loadJS=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error(src));document.head.append(s)});
 const toast=document.createElement('div');toast.id='toast';toast.hidden=true;$('#frame').append(toast);
 let clean=null,tok=0,cur=null;
 const stop=()=>{if(clean)clean();clean=null};
 
-/* Menu d'un jeu : choix du niveau */
+/* ---------- Accueil façon portail de jeux ---------- */
+const tile=(g,i)=>{const v=S.get('lv-'+g.id,1)-1,n=g.lv.length,pc=Math.min(100,v/n*100|0),h=[...g.id].reduce((a,ch)=>a*31+ch.charCodeAt(0),7);
+  const deco=[0,1,2].map(j=>'<i style="--x:'+(6+(h*(j+3)%72))+'%;--y:'+(6+(h*(j+5)%62))+'%;--r:'+(j*45-30)+'deg">'+g.e+'</i>').join('');
+  return'<a class="tile" href="#'+g.id+'" style="--ac:'+g.c+';animation-delay:'+(i||0)*40+'ms"><div class="art">'+deco+'<b>'+g.e+'</b>'+(g.new?'<em class="tag">NOUVEAU</em>':'')+'<span class="lvc">'+n+' niveaux</span></div><div class="meta"><h3>'+g.t+'</h3><p>'+g.best()+'</p></div><div class="pg"><i style="width:'+pc+'%"></i></div></a>'};
+const sec=(id,title,list,ac,sub)=>list.length?'<section class="sec" id="sec-'+id+'" style="--ac:'+ac+'"><h2>'+title+(sub?' <small>'+sub+'</small>':'')+'</h2><div class="grid">'+list.map(tile).join('')+'</div></section>':'';
+function renderHome(q){
+  const hero=$('#hero'),box=$('#sections');
+  if(q){hero.innerHTML='';const r=GAMES.filter(g=>(g.t+' '+g.d+' '+catOf(g).n).toLowerCase().includes(q));box.innerHTML=r.length?sec('r','Résultats',r,'#ffc857',r.length+' jeu'+(r.length>1?'x':'')):'<p class="empty">Aucun jeu ne correspond à « '+q.replace(/</g,'&lt;')+' ».</p>';return}
+  const d=new Date(),gd=GAMES[(d.getDate()*3+d.getMonth())%GAMES.length],h=[...gd.id].reduce((a,ch)=>a*31+ch.charCodeAt(0),7);
+  hero.innerHTML='<div class="hero" style="--ac:'+gd.c+'"><div class="art">'+[0,1,2,3].map(j=>'<i style="--x:'+(5+(h*(j+3)%80))+'%;--y:'+(8+(h*(j+5)%70))+'%;--r:'+(j*40-30)+'deg">'+gd.e+'</i>').join('')+'<b>'+gd.e+'</b></div><div class="hero-tx"><span class="kick">★ JEU DU JOUR</span><h1>'+gd.t+'</h1><p>'+gd.d+'</p><div class="chips"><span class="cp">'+catOf(gd).e+' '+catOf(gd).n+'</span><span class="cp">'+gd.lv.length+' niveaux</span></div><a class="btn big" href="#'+gd.id+'">▶ Jouer</a></div></div>';
+  const rec=S.get('recent',[]).map(id=>GAMES.find(g=>g.id==id)).filter(Boolean);
+  box.innerHTML=sec('rec','Reprendre',rec.slice(0,6),'#ffc857')+sec('new','Nouveautés',GAMES.filter(g=>g.new),'#a3e635','jeux ajoutés récemment')+CATS.map(c=>sec(c.id,c.e+' '+c.n,GAMES.filter(g=>g.cat==c.id),c.c,GAMES.filter(g=>g.cat==c.id).length+' jeux')).join('')}
+function renderCats(){$('#cats').innerHTML=[{id:'new',n:'Nouveautés',e:'🔥',c:'#a3e635'},...CATS].map(c=>'<button class="pill" data-c="'+c.id+'" style="--ac:'+c.c+'">'+c.e+' '+c.n+'</button>').join('');
+  document.querySelectorAll('.pill').forEach(b=>b.onclick=()=>{const go=()=>{$('#q').value='';renderHome('');const e=document.getElementById('sec-'+b.dataset.c);e&&e.scrollIntoView({behavior:'smooth'})};if(location.hash){location.hash='';setTimeout(go,60)}else go()})}
+$('#q').oninput=e=>{if(location.hash)location.hash='';renderHome(e.target.value.trim().toLowerCase())};
+renderCats();
+
+/* ---------- Menu d'un jeu : choix du niveau ---------- */
 function menu(g){stop();cur=g;toast.hidden=true;$('#mb').hidden=true;$('#stats').innerHTML='';
-  const u=Math.min(g.lv.length,S.get('lv-'+g.id,1));
-  $('#stage').innerHTML='<div class="gm"><div class="gm-ico">'+g.e+'</div><p>'+g.d+'</p><h3>Choisis ton niveau</h3><div class="lvs">'+g.lv.map((l,i)=>'<button class="lvb" data-i="'+i+'"'+(i>=u?' disabled':'')+'><b>'+(i<u?i+1:'🔒')+'</b><span>'+l.n+'</span><small>'+l.g+'</small></button>').join('')+'</div><p class="best">'+g.best()+'</p></div>';
+  const v=S.get('lv-'+g.id,1),u=Math.min(g.lv.length,v);
+  $('#stage').innerHTML='<div class="gm"><div class="gm-ico">'+g.e+'</div><p>'+g.d+'</p><h3>Choisis ton niveau</h3><div class="lvs">'+g.lv.map((l,i)=>'<button class="lvb'+(i<v-1?' done':'')+'" data-i="'+i+'"'+(i>=u?' disabled':'')+'><b>'+(i<v-1?'✓':i<u?i+1:'🔒')+'</b><span>'+l.n+'</span><small>'+l.g+'</small></button>').join('')+'</div><p class="best">'+g.best()+'</p></div>';
   document.querySelectorAll('.lvb').forEach(b=>b.onclick=()=>start(g,+b.dataset.i))}
 
-/* Lance un niveau */
+/* ---------- Lance un niveau ---------- */
 function start(g,i){stop();toast.hidden=true;const l=g.lv[i];let done=0;$('#stage').innerHTML='';$('#mb').hidden=false;
   const api={p:l.p,i,t:l.t,stats:a=>{$('#stats').innerHTML=[['Niveau',l.n],...a].map(([k,v])=>'<div class="chip"><b>'+v+'</b>'+k+'</div>').join('')},
     score:v=>{if(l.t&&v>=l.t)api.win()},
-    win:()=>{if(done)return;done=1;const nx=i+1<g.lv.length;if(i+2>S.get('lv-'+g.id,1))S.set('lv-'+g.id,Math.min(g.lv.length,i+2));confetti();
+    win:()=>{if(done)return;done=1;const nx=i+1<g.lv.length;if(i+2>S.get('lv-'+g.id,1))S.set('lv-'+g.id,i+2);confetti();
       toast.innerHTML='<b>Niveau réussi !</b><span>'+(nx?'Niveau suivant débloqué : '+g.lv[i+1].n:'Tous les niveaux sont terminés')+'</span><button class="btn" id="tm">☰ Niveaux</button>';toast.hidden=false;$('#tm').onclick=()=>menu(g)}};
   clean=IMPL[g.id]($('#stage'),api)||null}
 
 async function route(){
   const g=GAMES.find(x=>x.id==location.hash.slice(1)),my=++tok;
-  stop();$('#home').hidden=!!g;$('#view').hidden=!g;toast.hidden=true;
-  if(!g){document.title='Le Bazar à jeux';$('#cards').innerHTML=GAMES.map((g,i)=>'<a class="card" href="#'+g.id+'" style="--ac:'+g.c+';--i:'+i+'"><div class="mq"><span>'+g.e+'</span></div><div class="cb"><h3>'+g.t+'</h3><p>'+g.d+'</p><span class="best">'+g.best()+'</span></div></a>').join('');return}
+  stop();$('#home').hidden=!!g;$('#view').hidden=!g;$('#cats').hidden=!!g;toast.hidden=true;
+  if(!g){document.title='Le Bazar à jeux';renderHome($('#q').value.trim().toLowerCase());return}
+  S.set('recent',[g.id,...S.get('recent',[]).filter(x=>x!=g.id)].slice(0,8));
   document.title=g.t+' · Le Bazar';$('#vt').textContent=g.t;$('#view').style.setProperty('--ac',g.c);
+  $('#similar').innerHTML=sec('sim','Jeux similaires',GAMES.filter(x=>x.cat==g.cat&&x.id!=g.id).slice(0,4),catOf(g).c);
   $('#stage').innerHTML='';$('#stats').innerHTML='';$('#mb').hidden=true;scrollTo(0,0);
   const ld=$('#ld');ld.hidden=false;
   ld.innerHTML='<div class="ld-ico">'+g.e+'</div><h3>'+g.t+'</h3><div class="ld-bar"><i></i></div><p class="ld-pct">0 %</p><p class="ld-step"></p><p class="ld-tip">'+TIPS[Math.random()*TIPS.length|0]+'</p>';
