@@ -38,6 +38,17 @@
   </section>
 </main>
 <canvas id="fx"></canvas>
+<script>
+/* Affiche les erreurs directement sur la page (bandeau rouge) pour faciliter le dépannage */
+addEventListener('error',function(e){
+  var t=e.target,m;
+  if(t&&t!==window&&(t.src||t.href))m='Fichier introuvable : '+(t.src||t.href);
+  else m=(e.message||'Erreur')+' ('+String(e.filename||'').split('/').slice(-2).join('/')+':'+(e.lineno||'?')+')';
+  var d=document.getElementById('err');
+  if(!d){d=document.createElement('pre');d.id='err';d.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:99;margin:0;padding:10px 14px;background:#b00020;color:#fff;font:13px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto';document.body.appendChild(d)}
+  d.textContent+=m+'\n';
+},true);
+</script>
 <script src="js/core.js"></script>
 </body>
 </html>
