@@ -2,7 +2,7 @@
 Bazar.reg('pacman',function(el,api){
   const M=["###############","#o.....#.....o#","#.###.###.###.#","#.............#","#.###.#.#.###.#","#.....#.#.....#","#####.#.#.#####","#.............#","#.###.###.###.#","#o..#.....#..o#","###.#.#.#.#.###","#.....#.#.....#","#.###.....###.#","#.............#","###############"],Z=22,W=330;
   const[x,c,re]=cvs(el,W,W,'Flèches, ZQSD ou glisse le doigt. Les gros points rendent les fantômes vulnérables.');
-  const S0=[[7,3,'#ff5d73'],[1,13,'#ff9bd2'],[13,13,'#4de1ff']].slice(0,api.p.gh);
+  const S0=[[7,3,'#ff5d73'],[1,13,'#ff9bd2'],[13,13,'#4de1ff'],[13,1,'#ffb347'],[1,1,'#9bff7a']].slice(0,api.p.gh);
   let g,P,D,ND,G,sc,lv,fr,fear,dots,tm,run,over,best=S.get('pac-best',0);
   const stats=()=>api.stats([['Score',sc],['Vies',lv],['Record',best]]);
   const place=()=>{P={x:7,y:7};D=ND={x:0,y:0};G=S0.map(([a,b,k])=>({x:a,y:b,s:[a,b],k,d:{x:0,y:0}}))};

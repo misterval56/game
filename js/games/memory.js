@@ -1,6 +1,6 @@
 /* Memory — niveaux : nombre de paires (api.p.n) et colonnes (api.p.c) */
 Bazar.reg('memory',function(el,api){
-  const E=['🐙','🍕','🚀','🎸','🦊','🌵','🍩','👾','🦄','🍉','⚡','🎲'].slice(0,api.p.n);let first,lock,mv,fd,t,tm,best=S.get('mem-best',null);
+  const E=['🐙','🍕','🚀','🎸','🦊','🌵','🍩','👾','🦄','🍉','⚡','🎲','🐳','🍒','🎈'].slice(0,api.p.n);let first,lock,mv,fd,t,tm,best=S.get('mem-best',null);
   const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   el.innerHTML='<div class="board mem" id="b" style="grid-template-columns:repeat('+api.p.c+',1fr)"></div><div class="row"><button class="btn" id="re">Rejouer</button></div>';
   const b=el.querySelector('#b'),st=()=>api.stats([['Coups',mv],['Temps',fmt(t)],['Record',best?fmt(best):'–']]);
